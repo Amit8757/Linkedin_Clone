@@ -63,7 +63,8 @@ const userSchema = new mongoose.Schema({
             endDate: Date
         }
     ],
-    connections: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }]
+    connections: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+    blockedUsers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }]
 }, { timestamps: true });
 
 userSchema.index({ name: 'text', username: 'text', headline: 'text' });

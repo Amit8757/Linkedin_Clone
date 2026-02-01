@@ -1,4 +1,5 @@
 import Post from '../models/post.model.js';
+import Notification from '../models/notification.model.js';
 import cloudinary from '../config/cloudinary.js';
 
 export const getFeedPosts = async (req, res) => {
@@ -17,19 +18,21 @@ export const getFeedPosts = async (req, res) => {
 
 export const createPost = async (req, res) => {
     try {
-        const { content, image } = req.body;
+        const { content, image, title } = req.body;
         let newPost;
 
         if (image) {
             const imgResult = await cloudinary.uploader.upload(image);
             newPost = new Post({
                 author: req.user._id,
+                title,
                 content,
                 image: imgResult.secure_url,
             });
         } else {
             newPost = new Post({
                 author: req.user._id,
+                title,
                 content,
             });
         }
@@ -100,6 +103,18 @@ export const createComment = async (req, res) => {
             { new: true }
         ).populate("author", "name username profilePicture headline");
 
+        // create notification if the comment is by someone other than the post author
+        if (post.author._id.toString() !== req.user._id.toString()) {
+            const newNotification = new Notification({
+                recipient: post.author._id,
+                type: "comment",
+                relatedUser: req.user._id,
+                relatedPost: postId,
+            });
+
+            await newNotification.save();
+        }
+
         res.status(200).json(post);
     } catch (error) {
         console.error("Error in createComment controller:", error);
@@ -121,7 +136,21 @@ export const likePost = async (req, res) => {
             post.likes.push(userId);
         }
 
+
         await post.save();
+
+        // create notification if the like is by someone other than the post author
+        if (post.author.toString() !== userId.toString()) {
+            const newNotification = new Notification({
+                recipient: post.author,
+                type: "like",
+                relatedUser: userId,
+                relatedPost: postId,
+            });
+
+            await newNotification.save();
+        }
+
         res.status(200).json(post);
     } catch (error) {
         console.error("Error in likePost controller:", error);

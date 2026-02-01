@@ -12,12 +12,16 @@ const Navbar = () => {
 
     const [searchQuery, setSearchQuery] = useState("");
     const [searchResults, setSearchResults] = useState([]);
+    const [notifications, setNotifications] = useState([]);
     const [isLoading, setIsLoading] = useState(false);
     const [showDropdown, setShowDropdown] = useState(false);
+    const [isMeOpen, setIsMeOpen] = useState(false);
     const searchRef = useRef(null);
+    const meRef = useRef(null);
 
     const handleLogout = () => {
         dispatch(logout());
+        setIsMeOpen(false);
     };
 
     // Debounce Search
@@ -44,11 +48,32 @@ const Navbar = () => {
         return () => clearTimeout(delayDebounceFn);
     }, [searchQuery]);
 
+    // Fetch Notifications
+    useEffect(() => {
+        const fetchNotifications = async () => {
+            if (user) {
+                try {
+                    const res = await axiosInstance.get("/notifications");
+                    setNotifications(res.data);
+                } catch (error) {
+                    console.error("Failed to fetch notifications", error);
+                }
+            }
+        };
+
+        fetchNotifications();
+    }, [user]);
+
+    const unreadNotificationsCount = notifications.filter((n) => !n.read).length;
+
     // Close dropdown when clicking outside
     useEffect(() => {
         const handleClickOutside = (event) => {
             if (searchRef.current && !searchRef.current.contains(event.target)) {
                 setShowDropdown(false);
+            }
+            if (meRef.current && !meRef.current.contains(event.target)) {
+                setIsMeOpen(false);
             }
         };
 
@@ -154,26 +179,78 @@ const Navbar = () => {
                             <Link to='/notifications' className='flex flex-col items-center justify-center h-full px-3 md:px-5 text-gray-500 hover:text-gray-900 border-b-2 border-transparent hover:border-gray-900 transition-all relative'>
                                 <Bell size={24} />
                                 <span className='text-[12px] hidden lg:block mt-1 font-normal'>Notifications</span>
-                                <span className='absolute top-2 right-4 bg-red-600 text-white text-[10px] rounded-full px-1 min-w-[14px] text-center'>3</span>
+                                {unreadNotificationsCount > 0 && (
+                                    <span className='absolute top-2 right-4 bg-red-600 text-white text-[10px] rounded-full px-1 min-w-[14px] text-center'>
+                                        {unreadNotificationsCount}
+                                    </span>
+                                )}
                             </Link>
 
-                            <div className='relative h-full flex items-center justify-center px-3 md:px-5 border-l border-gray-100'>
-                                <Link to={`/profile/${user.username}`} className='flex flex-col items-center justify-center h-full text-gray-500 hover:text-gray-900 group'>
+                            {/* Me Dropdown */}
+                            <div className='relative h-full' ref={meRef}>
+                                <button
+                                    onClick={() => setIsMeOpen(!isMeOpen)}
+                                    className='flex flex-col items-center justify-center h-full px-3 md:px-5 text-gray-500 hover:text-gray-900 group border-l border-gray-100 transition-colors'
+                                >
                                     <img src={user.profilePicture || "/avatar.png"} className='w-6 h-6 rounded-full object-cover border border-gray-200' alt='Me' />
                                     <div className='flex items-center gap-1 mt-1'>
                                         <span className='text-[12px] hidden lg:block font-normal'>Me</span>
                                         <ChevronDown size={14} className='hidden lg:block' />
                                     </div>
-                                </Link>
-                            </div>
+                                </button>
 
-                            <button
-                                onClick={handleLogout}
-                                className='flex flex-col items-center justify-center h-full px-3 md:px-5 text-gray-500 hover:text-red-600 transition'
-                            >
-                                <LogOut size={22} />
-                                <span className='text-[12px] hidden lg:block mt-1 font-normal'>Logout</span>
-                            </button>
+                                {isMeOpen && (
+                                    <div className='absolute top-full right-0 w-72 mt-1 bg-white border border-gray-200 rounded-md shadow-xl z-[100] animate-in slide-in-from-top-2 duration-200'>
+                                        {/* User Header */}
+                                        <div className='p-3 border-b border-gray-100'>
+                                            <div className='flex gap-3 mb-3'>
+                                                <img src={user.profilePicture || "/avatar.png"} className='w-14 h-14 rounded-full object-cover border border-gray-100' alt='' />
+                                                <div className='overflow-hidden'>
+                                                    <h3 className='font-bold text-gray-900 truncate'>{user.name}</h3>
+                                                    <p className='text-xs text-gray-500 line-clamp-2 leading-tight'>{user.headline}</p>
+                                                </div>
+                                            </div>
+                                            <Link
+                                                to={`/profile/${user.username}`}
+                                                className='block w-full text-center text-primary font-semibold py-1 border border-primary rounded-full hover:bg-blue-50 transition-colors text-sm mb-1'
+                                                onClick={() => setIsMeOpen(false)}
+                                            >
+                                                View profile
+                                            </Link>
+                                        </div>
+
+                                        {/* Account Section */}
+                                        <div className='py-2 border-b border-gray-100'>
+                                            <h4 className='px-3 py-1 text-sm font-bold text-gray-900'>Account</h4>
+                                            <button className='w-full text-left px-3 py-1 text-sm text-gray-500 hover:underline flex items-center gap-2 group'>
+                                                <div className='w-4 h-4 bg-orange-400 rounded-sm group-hover:bg-orange-500 transition-colors'></div>
+                                                Premium features
+                                            </button>
+                                            <button className='w-full text-left px-3 py-1 text-sm text-gray-500 hover:underline'>Settings & Privacy</button>
+                                            <button className='w-full text-left px-3 py-1 text-sm text-gray-500 hover:underline'>Help</button>
+                                            <button className='w-full text-left px-3 py-1 text-sm text-gray-500 hover:underline'>Language</button>
+                                        </div>
+
+                                        {/* Manage Section */}
+                                        <div className='py-2 border-b border-gray-100'>
+                                            <h4 className='px-3 py-1 text-sm font-bold text-gray-900'>Manage</h4>
+                                            <button className='w-full text-left px-3 py-1 text-sm text-gray-500 hover:underline'>Posts & Activity</button>
+                                            <button className='w-full text-left px-3 py-1 text-sm text-gray-500 hover:underline'>Company: Apex Byte</button>
+                                            <button className='w-full text-left px-3 py-1 text-sm text-gray-500 hover:underline'>Job Posting Account</button>
+                                        </div>
+
+                                        {/* Logout Section */}
+                                        <div className='py-2'>
+                                            <button
+                                                onClick={handleLogout}
+                                                className='w-full text-left px-3 py-1 text-sm text-gray-500 hover:underline'
+                                            >
+                                                Sign out
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
                         </div>
                     ) : (
                         <div className='flex items-center gap-4'>

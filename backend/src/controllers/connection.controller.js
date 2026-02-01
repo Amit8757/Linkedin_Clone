@@ -1,5 +1,6 @@
 import ConnectionRequest from "../models/connectionRequest.model.js";
 import User from "../models/user.model.js";
+import Notification from "../models/notification.model.js";
 
 export const sendConnectionRequest = async (req, res) => {
     try {
@@ -30,6 +31,14 @@ export const sendConnectionRequest = async (req, res) => {
         });
 
         await newRequest.save();
+
+        // create a notification for the recipient
+        const newNotification = new Notification({
+            recipient: userId,
+            type: "connectionRequest",
+            relatedUser: senderId,
+        });
+        await newNotification.save();
 
         res.status(201).json({ message: "Connection request sent successfully" });
     } catch (error) {
@@ -66,7 +75,16 @@ export const acceptConnectionRequest = async (req, res) => {
         await User.findByIdAndUpdate(request.sender._id, { $addToSet: { connections: userId } });
         await User.findByIdAndUpdate(userId, { $addToSet: { connections: request.sender._id } });
 
+
         res.json({ message: "Connection accepted successfully" });
+
+        // create notification for the sender
+        const newNotification = new Notification({
+            recipient: request.sender._id,
+            type: "connectionAccepted",
+            relatedUser: userId,
+        });
+        await newNotification.save();
     } catch (error) {
         res.status(500).json({ message: "Server error" });
     }

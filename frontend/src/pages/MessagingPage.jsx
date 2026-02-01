@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from "react";
+import { useLocation } from "react-router-dom";
 import { useSelector } from "react-redux";
 import axiosInstance from "../lib/axios";
 import toast from "react-hot-toast";
@@ -6,6 +7,7 @@ import { useSocket } from "../context/SocketContext";
 import { Send, Image as ImageIcon, MoreHorizontal, Search } from "lucide-react";
 
 const MessagingPage = () => {
+    const location = useLocation();
     const { user: authUser } = useSelector((state) => state.auth);
     const { socket, onlineUsers } = useSocket();
     const [conversations, setConversations] = useState([]);
@@ -21,6 +23,28 @@ const MessagingPage = () => {
             try {
                 const res = await axiosInstance.get("/messages/conversations");
                 setConversations(res.data);
+
+                // Handle incoming recipient from ProfilePage
+                const recipient = location.state?.recipient;
+                if (recipient) {
+                    const existingConv = res.data.find((conv) =>
+                        conv.participants.some((p) => p._id === recipient._id)
+                    );
+
+                    if (existingConv) {
+                        setSelectedConversation(existingConv);
+                    } else {
+                        // Create a temporary conversation object
+                        const tempConv = {
+                            _id: "temp-" + Date.now(),
+                            participants: [recipient],
+                            lastMessage: { text: "", sender: null },
+                            isTemporary: true
+                        };
+                        setConversations(prev => [tempConv, ...prev]);
+                        setSelectedConversation(tempConv);
+                    }
+                }
             } catch (error) {
                 toast.error("Failed to fetch conversations");
             } finally {
@@ -28,7 +52,7 @@ const MessagingPage = () => {
             }
         };
         fetchConversations();
-    }, []);
+    }, [location.state]);
 
     useEffect(() => {
         const fetchMessages = async () => {
@@ -74,22 +98,36 @@ const MessagingPage = () => {
         e.preventDefault();
         if (!newMessage.trim() || !selectedConversation) return;
 
+        const isTemp = selectedConversation.isTemporary;
+
         try {
             const res = await axiosInstance.post("/messages", {
                 recipientId: selectedConversation.participants[0]._id,
                 message: newMessage,
             });
-            setMessages((prev) => [...prev, res.data]);
+
+            if (isTemp) {
+                // If it was temporary, we need to refresh conversations or update the temp one with real data
+                // For simplicity, let's just update the local state with the new message and mark as not temp
+                // and fetch conversations again to get the real ID
+                const fetchRes = await axiosInstance.get("/messages/conversations");
+                setConversations(fetchRes.data);
+                const newRealConv = fetchRes.data.find(c => c.participants.some(p => p._id === selectedConversation.participants[0]._id));
+                setSelectedConversation(newRealConv);
+                setMessages([res.data]);
+            } else {
+                setMessages((prev) => [...prev, res.data]);
+                // update conversation list
+                setConversations((prev) =>
+                    prev.map((conv) => {
+                        if (conv._id === selectedConversation._id) {
+                            return { ...conv, lastMessage: { text: res.data.text, sender: authUser._id } };
+                        }
+                        return conv;
+                    })
+                );
+            }
             setNewMessage("");
-            // update conversation list
-            setConversations((prev) =>
-                prev.map((conv) => {
-                    if (conv._id === selectedConversation._id) {
-                        return { ...conv, lastMessage: { text: res.data.text, sender: authUser._id } };
-                    }
-                    return conv;
-                })
-            );
         } catch (error) {
             toast.error("Failed to send message");
         }

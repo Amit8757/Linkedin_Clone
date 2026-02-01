@@ -86,6 +86,7 @@ const Post = ({ post, onPostDeleted }) => {
                     )}
                 </div>
 
+                {post.title && <h2 className='mt-2 text-xl font-bold text-gray-900 leading-tight'>{post.title}</h2>}
                 <p className='mt-3 text-sm text-gray-800 leading-relaxed whitespace-pre-wrap'>{post.content}</p>
 
                 {post.image && (

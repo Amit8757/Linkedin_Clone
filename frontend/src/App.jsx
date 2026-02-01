@@ -11,6 +11,8 @@ import SignUpPage from "./pages/auth/SignUpPage";
 import ProfilePage from "./pages/ProfilePage";
 import NetworkPage from "./pages/NetworkPage";
 import MessagingPage from "./pages/MessagingPage";
+import BlockedUsersPage from "./pages/BlockedUsersPage";
+import NotificationsPage from "./pages/NotificationsPage";
 
 function App() {
   const { user, isCheckingAuth } = useSelector((state) => state.auth);
@@ -31,6 +33,8 @@ function App() {
         <Route path='/profile/:username' element={user ? <ProfilePage /> : <Navigate to='/login' />} />
         <Route path='/network' element={user ? <NetworkPage /> : <Navigate to='/login' />} />
         <Route path='/messaging' element={user ? <MessagingPage /> : <Navigate to='/login' />} />
+        <Route path='/blocked-users' element={user ? <BlockedUsersPage /> : <Navigate to='/login' />} />
+        <Route path='/notifications' element={user ? <NotificationsPage /> : <Navigate to='/login' />} />
       </Routes>
       <Toaster />
     </Layout>

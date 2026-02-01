@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
+import { Link } from "react-router-dom";
 import axiosInstance from "../lib/axios";
 import toast from "react-hot-toast";
 
@@ -100,9 +101,12 @@ const HomePage = () => {
                                 <RecommendedUser key={recUser._id} user={recUser} />
                             ))}
                         </div>
-                        <button className='w-full text-gray-500 font-bold text-sm hover:bg-gray-100 py-2 rounded-md transition-colors mt-3'>
+                        <Link
+                            to='/network'
+                            className='w-full block text-center text-gray-500 font-bold text-sm hover:bg-gray-100 py-2 rounded-md transition-colors mt-3'
+                        >
                             View all recommendations
-                        </button>
+                        </Link>
                     </div>
                 )}
             </div>
